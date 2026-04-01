@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kĩ Sư Điện Tài Ba - Vật Lý 9</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3e8ff; /* Tím nhạt */
+            color: #1e1b4b;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .sidebar { background: #faf5ff; border-right: 2px solid #d8b4fe; }
+        .right-panel { background: #faf5ff; border-left: 2px solid #d8b4fe; }
+        .workspace { 
+            background-color: #ffffff; 
+            background-image: radial-gradient(#e9d5ff 1px, transparent 1px); 
+            background-size: 30px 30px; 
+        }
+        .component-icon { 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            border: 2px solid transparent;
+        }
+        .component-icon:hover { 
+            background: #f3e8ff; 
+            border-color: #a855f7; 
+            transform: translateY(-2px);
+        }
+        .level-circle {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            font-size: 14px;
+        }
+        .level-circle:hover { transform: scale(1.1); }
+        .level-circle.active { outline: 3px solid #a855f7; outline-offset: 2px; }
+        
+        #valueEditor, #helpModal {
+            position: absolute;
+            display: none;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            border: 2px solid #a855f7;
+            z-index: 200;
+        }
+
+        #helpModal {
+            top: 10%;
+            left: 15%;
+            width: 70%;
+            max-height: 80%;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade { animation: fadeIn 0.3s ease-out; }
+    </style>
+</head>
+<body class="flex h-screen">
+
+    <!-- 1/4 LEFT: Library -->
+    <aside class="w-1/4 sidebar p-4 flex flex-col gap-4 overflow-y-auto">
+        <h2 class="text-xl font-bold text-purple-800 text-center mb-2 uppercase tracking-tight text-sm">Thư viện linh kiện</h2>
+        
+        <div class="grid grid-cols-2 gap-3">
+            <button onclick="addComponent('source')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <line x1="5" y1="25" x2="20" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="20" y1="15" x2="20" y2="35" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="30" y1="10" x2="30" y2="40" stroke="#7e22ce" stroke-width="4"/>
+                    <line x1="30" y1="25" x2="45" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Nguồn điện</span>
+            </button>
+            <button onclick="addComponent('switch')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <line x1="5" y1="25" x2="15" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                    <circle cx="15" cy="25" r="2" fill="#7e22ce"/>
+                    <line x1="15" y1="25" x2="32" y2="15" stroke="#7e22ce" stroke-width="2"/>
+                    <circle cx="35" cy="25" r="2" fill="#7e22ce"/>
+                    <line x1="35" y1="25" x2="45" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Công tắc</span>
+            </button>
+            <button onclick="addComponent('resistor')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <rect x="15" y="18" width="20" height="14" fill="none" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="5" y1="25" x2="15" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="35" y1="25" x2="45" y2="25" stroke="#7e22ce" stroke-width="2"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Điện trở</span>
+            </button>
+            <button onclick="addComponent('rheostat')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <rect x="15" y="18" width="20" height="14" fill="none" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="10" y1="35" x2="40" y2="15" stroke="#7e22ce" stroke-width="2"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Biến trở</span>
+            </button>
+            <button onclick="addComponent('bulb')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <circle cx="25" cy="25" r="10" fill="none" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="18" y1="18" x2="32" y2="32" stroke="#7e22ce" stroke-width="2"/>
+                    <line x1="32" y1="18" x2="18" y2="32" stroke="#7e22ce" stroke-width="2"/>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Bóng đèn</span>
+            </button>
+            <button onclick="addComponent('ammeter')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <circle cx="25" cy="25" r="10" fill="none" stroke="#7e22ce" stroke-width="2"/>
+                    <text x="25" y="29" text-anchor="middle" font-size="10" font-weight="bold" fill="#7e22ce">A</text>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Ampe kế</span>
+            </button>
+            <button onclick="addComponent('voltmeter')" class="component-icon p-2 rounded-xl flex flex-col items-center">
+                <svg width="40" height="40" viewBox="0 0 50 50">
+                    <circle cx="25" cy="25" r="10" fill="none" stroke="#7e22ce" stroke-width="2"/>
+                    <text x="25" y="29" text-anchor="middle" font-size="10" font-weight="bold" fill="#7e22ce">V</text>
+                </svg>
+                <span class="text-[10px] font-bold mt-1 text-purple-700">Vôn kế</span>
+            </button>
+        </div>
+
+        <div class="mt-auto pt-4 border-t border-purple-200">
+            <button id="resetBtn" class="w-full bg-red-100 text-red-600 font-bold py-2 rounded-lg hover:bg-red-200 text-sm">Xóa sạch mạch</button>
+        </div>
+    </aside>
+
+    <!-- 2/4 MIDDLE: Workspace -->
+    <main class="w-1/2 flex flex-col relative h-full">
+        <div class="p-4 bg-white border-b border-purple-200 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <h1 class="text-lg font-extrabold text-purple-900 uppercase tracking-wider">KĨ SƯ ĐIỆN TÀI BA</h1>
+                <button onclick="toggleHelp()" class="px-4 py-1.5 rounded-full bg-purple-600 text-white font-bold text-[10px] hover:bg-purple-700 shadow-md transition-all uppercase tracking-tighter" title="Xem hướng dẫn thao tác">HƯỚNG DẪN</button>
+            </div>
+            <div id="circuitStats" class="flex gap-4 text-xs font-mono">
+                <span id="powerStatus" class="px-2 py-1 bg-red-100 text-red-600 rounded font-bold uppercase tracking-tight">OFF</span>
+            </div>
+        </div>
+        
+        <canvas id="mainCanvas" class="workspace flex-grow cursor-crosshair"></canvas>
+        
+        <!-- Help Modal -->
+        <div id="helpModal" class="animate-fade">
+            <div class="flex justify-between items-center mb-6 border-b border-purple-100 pb-3">
+                <h2 class="text-xl font-bold text-purple-800">📖 HƯỚNG DẪN THAO TÁC</h2>
+                <button onclick="toggleHelp()" class="text-gray-400 hover:text-red-500 text-xl font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-8 text-sm text-gray-700 mb-6">
+                <div class="bg-blue-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-blue-700 mb-3 border-b border-blue-200 pb-1 uppercase text-xs">Lắp ráp</h3>
+                    <ul class="space-y-2">
+                        <li>👆 <b>Thêm:</b> Click linh kiện ở danh mục bên trái.</li>
+                        <li>🖱️ <b>Di chuyển:</b> Nhấn giữ và kéo <b>thân</b> linh kiện.</li>
+                        <li>🔄 <b>Xoay:</b> Nhấp đúp (Double-click) vào linh kiện.</li>
+                        <li>🔌 <b>Nối dây:</b> Kéo <b>điểm tròn vàng</b> chạm vào điểm khác.</li>
+                    </ul>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-purple-700 mb-3 border-b border-purple-200 pb-1 uppercase text-xs">Tương tác</h3>
+                    <ul class="space-y-2">
+                        <li>⚡ <b>Công tắc:</b> Click trực tiếp để Đóng/Mở mạch.</li>
+                        <li>⚙️ <b>Giá trị:</b> Click <b>Điện trở/Biến trở</b> để nhập số Ohm.</li>
+                        <li>✅ <b>Kiểm tra:</b> Nhấn nút để xem mạch đúng hay sai.</li>
+                        <li>⚠️ <b>Lỗi:</b> Hệ thống sẽ báo chi tiết nếu bị đoản mạch hoặc hở mạch.</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="toggleHelp()" class="w-full bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700 shadow-lg transition-all">SẴN SÀNG THỬ THÁCH</button>
+        </div>
+
+        <!-- Value Editor Overlay -->
+        <div id="valueEditor" class="p-3 animate-fade">
+            <label class="block text-[10px] font-bold text-purple-700 mb-1">Giá trị ($\Omega$):</label>
+            <div class="flex gap-1">
+                <input type="number" id="resValueInput" class="w-16 border border-purple-200 rounded px-1 text-sm outline-none focus:border-purple-500" min="0">
+                <button id="saveValueBtn" class="bg-purple-600 text-white text-[10px] px-2 py-1 rounded hover:bg-purple-700">Lưu</button>
+            </div>
+        </div>
+
+        <div id="messageBox" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-8 rounded-3xl shadow-2xl border-4 border-purple-400 text-center w-96 z-50 animate-fade">
+            <div id="msgIcon" class="text-6xl mb-4"></div>
+            <h3 id="msgTitle" class="text-xl font-bold mb-2 text-purple-900"></h3>
+            <p id="msgText" class="text-gray-600 mb-6 text-sm leading-relaxed"></p>
+            <button onclick="closeMsg()" class="bg-purple-600 text-white px-10 py-3 rounded-full font-bold hover:bg-purple-700 shadow-md">TIẾP TỤC</button>
+        </div>
+    </main>
+
+    <!-- 1/4 RIGHT: Levels -->
+    <aside class="w-1/4 right-panel p-6 flex flex-col items-center">
+        <h2 class="text-xl font-bold text-purple-800 mb-6 uppercase tracking-widest text-center">Thử thách</h2>
+        
+        <div class="grid grid-cols-4 gap-2 mb-6 w-full">
+            <div onclick="selectLevel(1)" id="lIcon1" class="level-circle bg-blue-400 active">1</div>
+            <div onclick="selectLevel(2)" id="lIcon2" class="level-circle bg-blue-300">2</div>
+            <div onclick="selectLevel(3)" id="lIcon3" class="level-circle bg-yellow-400">3</div>
+            <div onclick="selectLevel(4)" id="lIcon4" class="level-circle bg-yellow-200 text-yellow-800">4</div>
+            <div onclick="selectLevel(5)" id="lIcon5" class="level-circle bg-pink-400">5</div>
+            <div onclick="selectLevel(6)" id="lIcon6" class="level-circle bg-red-400">6</div>
+            <div onclick="selectLevel(7)" id="lIcon7" class="level-circle bg-red-600">7</div>
+        </div>
+
+        <div id="missionDisplay" class="w-full p-5 rounded-2xl shadow-inner min-h-[180px] flex flex-col">
+            <h4 id="missionTitle" class="font-bold text-purple-900 mb-2 border-b border-purple-100 pb-1 italic">Cấp độ 1</h4>
+            <p id="missionText" class="text-sm text-slate-600 leading-relaxed"></p>
+        </div>
+
+        <div class="mt-auto w-full">
+            <button id="checkBtn" class="w-full bg-green-500 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-green-600 transition-all active:scale-95 uppercase tracking-wide">
+                KIỂM TRA MẠCH
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        // --- AUDIO ENGINE (Web Audio API) ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.1) {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const sounds = {
+            click: () => playTone(600, 0.1, 'sine', 0.05),
+            switch: () => playTone(300, 0.05, 'square', 0.03),
+            connect: () => {
+                playTone(800, 0.1, 'sine', 0.05);
+                setTimeout(() => playTone(1200, 0.1, 'sine', 0.05), 50);
+            },
+            success: () => {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((note, i) => {
+                    setTimeout(() => playTone(note, 0.3, 'sine', 0.05), i * 100);
+                });
+            },
+            error: () => {
+                playTone(150, 0.4, 'sawtooth', 0.05);
+            },
+            delete: () => playTone(200, 0.2, 'triangle', 0.1)
+        };
+
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const powerStatusEl = document.getElementById('powerStatus');
+        const valueEditor = document.getElementById('valueEditor');
+        const helpModal = document.getElementById('helpModal');
+        const resValueInput = document.getElementById('resValueInput');
+        const saveValueBtn = document.getElementById('saveValueBtn');
+        
+        let width, height;
+        let components = [];
+        let wires = [];
+        let currentLevel = 1;
+        let mousePos = { x: 0, y: 0 };
+        
+        let activeNode = null;
+        let draggedComp = null;
+        let dragOffset = { x: 0, y: 0 };
+        let isSwitchClosed = false;
+        let selectedCompForValue = null;
+
+        const missions = {
+            1: { title: "Cấp độ 1: Cơ bản", text: "Nhiệm vụ: Lắp mạch gồm Nguồn, Công tắc K, Bóng đèn mắc nối tiếp. Làm đèn sáng." },
+            2: { title: "Cấp độ 2: Nối tiếp", text: "Nhiệm vụ: Lắp mạch điện gồm Nguồn, Công tắc và 2 Điện trở mắc nối tiếp nhau." },
+            3: { title: "Cấp độ 3: Song song", text: "Nhiệm vụ: Lắp mạch điện gồm Nguồn, Công tắc và 2 Điện trở mắc song song." },
+            4: { title: "Cấp độ 4: Đo cường độ", text: "Nhiệm vụ: Lắp mạch gồm Nguồn, Công tắc, Đèn và Ampe kế mắc nối tiếp." },
+            5: { title: "Cấp độ 5: Mạch chính song song", text: "Nhiệm vụ: Lắp mạch gồm Nguồn, Công tắc, 2 Điện trở song song và 1 Ampe kế đo dòng trong mạch chính." },
+            6: { title: "Cấp độ 6: Hai Ampe kế nối tiếp", text: "Nhiệm vụ: Lắp mạch gồm Nguồn, K, 2 Điện trở nối tiếp và 2 Ampe kế đo dòng qua từng điện trở." },
+            7: { title: "Cấp độ 7: Kĩ sư tài ba", text: "Nhiệm vụ: Lắp mạch gồm Nguồn, K, 2 Điện trở song song. 2 Ampe kế ở mỗi nhánh và 1 Ampe kế ở mạch chính." }
+        };
+
+        class Component {
+            constructor(type, x, y) {
+                this.type = type;
+                this.x = x;
+                this.y = y;
+                this.id = 'comp_' + Math.random().toString(36).substr(2, 9);
+                this.rotation = 0;
+                this.resistance = (type === 'resistor' || type === 'rheostat') ? 10 : (type === 'bulb' ? 5 : 0.001);
+                this.nodeOffsets = [{ x: -50, y: 0 }, { x: 50, y: 0 }];
+                this.label = this.getLabel();
+            }
+
+            getLabel() {
+                const labels = { source: "Nguồn", switch: "K", resistor: "R", rheostat: "Biến trở", bulb: "Đèn", ammeter: "A", voltmeter: "V" };
+                return labels[this.type];
+            }
+
+            rotate() {
+                this.rotation = (this.rotation + Math.PI / 2) % (Math.PI * 2);
+                this.updateWires();
+                sounds.click();
+            }
+
+            updateWires() {
+                wires.forEach(w => {
+                    if (w.n1.compId === this.id) {
+                        const pos = this.getAbsNodePos(w.n1.nodeIdx);
+                        w.n1.x = pos.x; w.n1.y = pos.y;
+                    }
+                    if (w.n2.compId === this.id) {
+                        const pos = this.getAbsNodePos(w.n2.nodeIdx);
+                        w.n2.x = pos.x; w.n2.y = pos.y;
+                    }
+                });
+            }
+
+            getAbsNodePos(idx) {
+                const off = this.nodeOffsets[idx];
+                const cos = Math.cos(this.rotation);
+                const sin = Math.sin(this.rotation);
+                return {
+                    x: this.x + (off.x * cos - off.y * sin),
+                    y: this.y + (off.x * sin + off.y * cos)
+                };
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                ctx.strokeStyle = '#1e1b4b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                let symB = (this.type === 'source') ? 5 : (this.type === 'bulb' || this.type === 'ammeter' || this.type === 'voltmeter' ? 12 : 15);
+                ctx.moveTo(this.nodeOffsets[0].x, this.nodeOffsets[0].y); ctx.lineTo(-symB, 0);
+                ctx.moveTo(this.nodeOffsets[1].x, this.nodeOffsets[1].y); ctx.lineTo(symB, 0);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#1e1b4b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                switch(this.type) {
+                    case 'source':
+                        ctx.moveTo(-5, -12); ctx.lineTo(-5, 12);
+                        ctx.moveTo(5, -20); ctx.lineTo(5, 20);
+                        break;
+                    case 'switch':
+                        ctx.beginPath(); ctx.arc(-10, 0, 2, 0, Math.PI*2); ctx.arc(10, 0, 2, 0, Math.PI*2); ctx.fill();
+                        if (isSwitchClosed) { ctx.moveTo(-10, 0); ctx.lineTo(10, 0); } 
+                        else { ctx.moveTo(-10, 0); ctx.lineTo(8, -12); }
+                        break;
+                    case 'resistor':
+                        ctx.rect(-15, -8, 30, 16);
+                        break;
+                    case 'rheostat':
+                        ctx.rect(-15, -8, 30, 16); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(-15, 10); ctx.lineTo(15, -10);
+                        ctx.moveTo(10, -10); ctx.lineTo(15, -10); ctx.lineTo(15, -5);
+                        break;
+                    case 'bulb':
+                        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                        ctx.moveTo(-8, -8); ctx.lineTo(8, 8); ctx.moveTo(8, -8); ctx.lineTo(-8, 8);
+                        const resAnalysis = getAnalysisData();
+                        if (isSwitchClosed && resAnalysis.isPathExists && !resAnalysis.isShort) {
+                            ctx.shadowBlur = 20; ctx.shadowColor = '#facc15';
+                            ctx.fillStyle = 'rgba(250, 204, 21, 0.4)'; ctx.fill();
+                        }
+                        break;
+                    case 'ammeter':
+                        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                        ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.fillText('A', 0, 4);
+                        break;
+                    case 'voltmeter':
+                        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                        ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.fillText('V', 0, 4);
+                        break;
+                }
+                ctx.stroke();
+
+                this.nodeOffsets.forEach(off => {
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath(); ctx.arc(off.x, off.y, 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#8b5cf6'; ctx.stroke();
+                });
+
+                ctx.restore();
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.fillStyle = '#6b21a8';
+                ctx.font = 'bold 9px Arial';
+                ctx.textAlign = 'center';
+                let txt = this.label;
+                if (this.type === 'resistor' || this.type === 'rheostat') txt += ` (${this.resistance}Ω)`;
+                ctx.fillText(txt, 0, 35);
+                ctx.restore();
+            }
+        }
+
+        // --- Circuit Logic ---
+        function getEquipotentialGroups() {
+            const groups = {};
+            const allNodeIds = [];
+            components.forEach(c => {
+                allNodeIds.push(c.id + '-0');
+                allNodeIds.push(c.id + '-1');
+            });
+
+            allNodeIds.forEach(id => groups[id] = id);
+
+            function find(i) {
+                if (groups[i] === i) return i;
+                return groups[i] = find(groups[i]);
+            }
+
+            function union(i, j) {
+                const rootI = find(i);
+                const rootJ = find(j);
+                if (rootI !== rootJ) groups[rootI] = rootJ;
+            }
+
+            wires.forEach(w => {
+                union(w.n1.compId + '-' + w.n1.nodeIdx, w.n2.compId + '-' + w.n2.nodeIdx);
+            });
+
+            const result = {};
+            allNodeIds.forEach(id => {
+                const root = find(id);
+                if (!result[root]) result[root] = [];
+                result[root].push(id);
+            });
+
+            const nodeToGroupId = {};
+            Object.keys(result).forEach((groupId, index) => {
+                result[groupId].forEach(nodeId => {
+                    nodeToGroupId[nodeId] = index;
+                });
+            });
+
+            return nodeToGroupId;
+        }
+
+        function getAnalysisData() {
+            const data = { isPathExists: false, isShort: false, error: "" };
+            if (components.length === 0) return data;
+            
+            const source = components.find(c => c.type === 'source');
+            if (!source) return data;
+
+            const nodeToGroup = getEquipotentialGroups();
+            const startGroup = nodeToGroup[source.id + '-0'];
+            const endGroup = nodeToGroup[source.id + '-1'];
+
+            const groupAdj = {};
+            components.forEach(c => {
+                const g0 = nodeToGroup[c.id + '-0'];
+                const g1 = nodeToGroup[c.id + '-1'];
+                if (!groupAdj[g0]) groupAdj[g0] = [];
+                if (!groupAdj[g1]) groupAdj[g1] = [];
+
+                if (c.type === 'source') return; 
+                if (c.type === 'switch' && !isSwitchClosed) return;
+
+                groupAdj[g0].push({ to: g1, R: c.resistance, type: c.type });
+                groupAdj[g1].push({ to: g0, R: c.resistance, type: c.type });
+            });
+
+            let hasSafePath = false;
+            let hasShortPath = false;
+
+            function findPaths(current, visitedGroups, pathR) {
+                if (current === endGroup) {
+                    data.isPathExists = true;
+                    if (pathR > 0.1) hasSafePath = true; 
+                    else hasShortPath = true;
+                    return;
+                }
+
+                visitedGroups.add(current);
+                (groupAdj[current] || []).forEach(edge => {
+                    if (!visitedGroups.has(edge.to)) {
+                        findPaths(edge.to, new Set(visitedGroups), pathR + edge.R);
+                    }
+                });
+            }
+
+            findPaths(startGroup, new Set(), 0);
+            if (hasShortPath && data.isPathExists) data.isShort = true;
+            return data;
+        }
+
+        function areParallelLogic(c1, c2, nodeToGroup) {
+            const g1 = new Set([nodeToGroup[c1.id+'-0'], nodeToGroup[c1.id+'-1']]);
+            const g2 = new Set([nodeToGroup[c2.id+'-0'], nodeToGroup[c2.id+'-1']]);
+            return g1.size === 2 && g2.size === 2 && Array.from(g1).every(g => g2.has(g));
+        }
+
+        // --- Interaction ---
+        function resize() {
+            if (!canvas) return;
+            width = canvas.parentElement.clientWidth;
+            height = canvas.parentElement.clientHeight - 60;
+            canvas.width = width; canvas.height = height;
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            wires.forEach(w => {
+                ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(w.n1.x, w.n1.y); ctx.lineTo(w.n2.x, w.n2.y); ctx.stroke();
+            });
+            if (activeNode) {
+                ctx.save(); ctx.strokeStyle = 'rgba(99, 102, 241, 0.4)'; ctx.setLineDash([5, 5]);
+                const p = activeNode.comp.getAbsNodePos(activeNode.nodeIndex);
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke();
+                ctx.restore();
+            }
+            components.forEach(c => c.draw());
+            const analysis = getAnalysisData();
+            if (analysis.isPathExists && isSwitchClosed && !analysis.isShort) {
+                powerStatusEl.innerText = "ON"; powerStatusEl.className = "px-2 py-1 bg-green-100 text-green-600 rounded font-bold animate-pulse";
+            } else {
+                powerStatusEl.innerText = "OFF"; powerStatusEl.className = "px-2 py-1 bg-red-100 text-red-600 rounded font-bold";
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function addComponent(type) {
+            components.push(new Component(type, width/2, height/2));
+            sounds.click();
+        }
+
+        function toggleHelp() {
+            helpModal.style.display = (helpModal.style.display === 'block') ? 'none' : 'block';
+            sounds.click();
+        }
+
+        function selectLevel(lvl) {
+            currentLevel = lvl;
+            document.querySelectorAll('.level-circle').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(`lIcon${lvl}`);
+            if (target) target.classList.add('active');
+            document.getElementById('missionTitle').innerText = missions[lvl].title;
+            document.getElementById('missionText').innerText = missions[lvl].text;
+            closeMsg();
+            sounds.click();
+        }
+
+        function showMsg(icon, title, text) {
+            const box = document.getElementById('messageBox');
+            document.getElementById('msgIcon').innerText = icon;
+            document.getElementById('msgTitle').innerText = title;
+            document.getElementById('msgText').innerText = text;
+            box.classList.remove('hidden');
+        }
+
+        function closeMsg() { 
+            document.getElementById('messageBox').classList.add('hidden');
+            sounds.click();
+        }
+
+        function checkChallenge() {
+            const source = components.find(c => c.type === 'source');
+            if (!source) {
+                sounds.error();
+                showMsg("⚠️", "THIẾU NGUỒN", "Bạn chưa lắp Nguồn điện vào mạch. Mạch không có năng lượng!");
+                return;
+            }
+
+            const analysis = getAnalysisData();
+            if (!analysis.isPathExists) {
+                const oldK = isSwitchClosed; isSwitchClosed = true;
+                const test = getAnalysisData(); isSwitchClosed = oldK;
+                sounds.error();
+                if (test.isPathExists) showMsg("⚠️", "MẠCH HỞ", "Mạch điện đã nối đúng nhưng Công tắc K đang mở. Hãy click vào công tắc để đóng mạch!");
+                else showMsg("⚠️", "MẠCH CHƯA KÍN", "Dòng điện chưa thể đi từ cực dương về cực âm. Hãy kiểm tra lại các mối nối dây dẫn.");
+                return;
+            }
+
+            if (analysis.isShort) {
+                sounds.error();
+                showMsg("💥", "ĐOẢN MẠCH!", "Cảnh báo: Dòng điện đang đi qua một đường dẫn không có điện trở (lối tắt). Điều này sẽ làm cháy nguồn điện!");
+                return;
+            }
+
+            const nodeToGroup = getEquipotentialGroups();
+            const resistors = components.filter(c => c.type === 'resistor' || c.type === 'rheostat');
+            const ammeters = components.filter(c => c.type === 'ammeter');
+            const bulbs = components.filter(c => c.type === 'bulb');
+
+            let pass = false;
+            let levelReason = "";
+
+            switch(currentLevel) {
+                case 1: if (bulbs.length >= 1) pass = true; else levelReason = "Nhiệm vụ yêu cầu thắp sáng bóng đèn, bạn cần thêm Đèn vào mạch."; break;
+                case 2: 
+                    if (resistors.length >= 2) {
+                        const r1 = resistors[0], r2 = resistors[1];
+                        const g1_0 = nodeToGroup[r1.id+'-0'], g1_1 = nodeToGroup[r1.id+'-1'];
+                        const g2_0 = nodeToGroup[r2.id+'-0'], g2_1 = nodeToGroup[r2.id+'-1'];
+                        const shared = [g1_0, g1_1].filter(g => g === g2_0 || g === g2_1);
+                        if (shared.length === 1 && g1_0 !== g1_1 && g2_0 !== g2_1) pass = true;
+                        else levelReason = "Hai điện trở phải mắc nối tiếp (đầu con này nối với đầu con kia trên cùng một nhánh).";
+                    } else levelReason = "Cần ít nhất 2 Điện trở."; break;
+                case 3: 
+                    if (resistors.length >= 2) {
+                        if (areParallelLogic(resistors[0], resistors[1], nodeToGroup)) pass = true;
+                        else levelReason = "Hai điện trở phải mắc song song (hai đầu của chúng phải nối chung vào hai điểm nút).";
+                    } else levelReason = "Cần ít nhất 2 Điện trở."; break;
+                case 4: if (bulbs.length >= 1 && ammeters.length >= 1) pass = true; else levelReason = "Cần có Bóng đèn và Ampe kế mắc nối tiếp trong mạch."; break;
+                case 5: if (resistors.length >= 2 && ammeters.length >= 1 && areParallelLogic(resistors[0], resistors[1], nodeToGroup)) pass = true; else levelReason = "Hai điện trở phải mắc song song và Ampe kế đo ở mạch chính."; break;
+                case 6: if (resistors.length >= 2 && ammeters.length >= 2) pass = true; else levelReason = "Cần 2 Điện trở nối tiếp và 2 Ampe kế đo cường độ dòng điện."; break;
+                case 7: if (resistors.length >= 2 && ammeters.length >= 3 && areParallelLogic(resistors[0], resistors[1], nodeToGroup)) pass = true; else levelReason = "Cần 2 Điện trở song song và đầy đủ 3 Ampe kế."; break;
+            }
+
+            if (pass) {
+                sounds.success();
+                showMsg("🌟", "XUẤT SẮC!", "Mạch điện hoàn toàn chính xác. Bạn đã vượt qua thử thách này!");
+            } else {
+                sounds.error();
+                showMsg("⚠️", "CHƯA ĐÚNG", levelReason || "Cấu trúc mạch chưa khớp với sơ đồ yêu cầu.");
+            }
+        }
+
+        function init() { 
+            resize(); 
+            selectLevel(1);
+            animate(); 
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            for (let c of components) {
+                for (let i=0; i<2; i++) {
+                    const p = c.getAbsNodePos(i);
+                    if (Math.hypot(p.x - x, p.y - y) < 15) {
+                        activeNode = { comp: c, nodeIndex: i };
+                        sounds.click();
+                        valueEditor.style.display = 'none'; return;
+                    }
+                }
+            }
+            for (let c of components) {
+                if (Math.hypot(c.x - x, c.y - y) < 30) {
+                    if (c.type === 'switch') {
+                        isSwitchClosed = !isSwitchClosed;
+                        sounds.switch();
+                    }
+                    if (c.type === 'resistor' || c.type === 'rheostat') {
+                        selectedCompForValue = c; resValueInput.value = c.resistance;
+                        valueEditor.style.left = `${e.clientX + 10}px`; valueEditor.style.top = `${e.clientY - 40}px`;
+                        valueEditor.style.display = 'block';
+                        sounds.click();
+                    } else valueEditor.style.display = 'none';
+                    draggedComp = c; dragOffset = { x: c.x - x, y: c.y - y };
+                    if (c.type !== 'switch') sounds.click();
+                    return;
+                }
+            }
+            valueEditor.style.display = 'none';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mousePos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            if (activeNode) {
+                const c = activeNode.comp;
+                const dx = mousePos.x - c.x, dy = mousePos.y - c.y;
+                const cos = Math.cos(-c.rotation), sin = Math.sin(-c.rotation);
+                c.nodeOffsets[activeNode.nodeIndex] = { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
+                c.updateWires();
+            } else if (draggedComp) {
+                draggedComp.x = mousePos.x + dragOffset.x; draggedComp.y = mousePos.y + dragOffset.y;
+                draggedComp.updateWires();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (activeNode) {
+                for (let c of components) {
+                    for (let i=0; i<2; i++) {
+                        const p = c.getAbsNodePos(i);
+                        const nodeId = c.id + '-' + i, startId = activeNode.comp.id + '-' + activeNode.nodeIndex;
+                        if (Math.hypot(p.x - mousePos.x, p.y - mousePos.y) < 20 && nodeId !== startId) {
+                            const pStart = activeNode.comp.getAbsNodePos(activeNode.nodeIndex);
+                            wires.push({
+                                n1: { compId: activeNode.comp.id, nodeIdx: activeNode.nodeIndex, x: pStart.x, y: pStart.y },
+                                n2: { compId: c.id, nodeIdx: i, x: p.x, y: p.y }
+                            });
+                            sounds.connect();
+                        }
+                    }
+                }
+            }
+            activeNode = null; draggedComp = null;
+        });
+
+        canvas.addEventListener('dblclick', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            for (let c of components) {
+                if (Math.hypot(c.x - x, c.y - y) < 30) { c.rotate(); return; }
+            }
+        });
+
+        saveValueBtn.addEventListener('click', () => {
+            if (selectedCompForValue) {
+                selectedCompForValue.resistance = parseFloat(resValueInput.value) || 0;
+                valueEditor.style.display = 'none';
+                sounds.click();
+            }
+        });
+
+        document.getElementById('checkBtn').addEventListener('click', checkChallenge);
+        document.getElementById('resetBtn').addEventListener('click', () => { 
+            components = []; wires = []; isSwitchClosed = false; 
+            valueEditor.style.display = 'none'; 
+            sounds.delete();
+        });
+        
+        window.onload = init;
+        window.onresize = resize;
+    </script>
+</body>
+</html>
